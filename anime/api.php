@@ -3,7 +3,48 @@ header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 
 $action = $_GET['action'] ?? '';
+$forceRefresh = (($_GET['refresh'] ?? '') === '1');
 $cacheDir = __DIR__ . '/cache';
+
+function readCacheIfValid($cacheFile, $ttl, $forceRefresh = false) {
+    if ($forceRefresh || !file_exists($cacheFile)) {
+        return null;
+    }
+    $size = filesize($cacheFile);
+    if ($size === false || $size <= 0) {
+        return null;
+    }
+    if ((time() - filemtime($cacheFile)) >= $ttl) {
+        return null;
+    }
+    $raw = file_get_contents($cacheFile);
+    if ($raw === false || trim($raw) === '') {
+        return null;
+    }
+    return $raw;
+}
+
+function writeCacheAtomic($cacheFile, $payload) {
+    $dir = dirname($cacheFile);
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0775, true);
+    }
+    $tmpFile = tempnam($dir, '.cache_tmp_');
+    if ($tmpFile === false) {
+        return false;
+    }
+    $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    if ($json === false || file_put_contents($tmpFile, $json) === false) {
+        @unlink($tmpFile);
+        return false;
+    }
+    @chmod($tmpFile, 0644);
+    if (!@rename($tmpFile, $cacheFile)) {
+        @unlink($tmpFile);
+        return false;
+    }
+    return true;
+}
 
 function fetchUrl($url) {
     $ch = curl_init();
@@ -40,8 +81,9 @@ if ($action === 'episodes') {
     }
 
     $cacheFile = $cacheDir . '/episodes_' . md5($slug) . '.json';
-    if (file_exists($cacheFile) && (time() - filemtime($cacheFile) < 86400)) {
-        echo file_get_contents($cacheFile);
+    $cached = readCacheIfValid($cacheFile, 1800, $forceRefresh);
+    if ($cached !== null) {
+        echo $cached;
         exit;
     }
 
@@ -72,7 +114,7 @@ if ($action === 'episodes') {
             }
 
             $episodes[] = [
-                'num' => is_numeric($num) ? (int)$num : $num,
+                'num' => is_numeric($num) ? (strpos($num, '.') !== false ? (float)$num : (int)$num) : $num,
                 'title' => html_entity_decode($title, ENT_QUOTES | ENT_HTML5),
                 'url' => $epUrl
             ];
@@ -80,8 +122,19 @@ if ($action === 'episodes') {
     }
 
     // Reverse episodes so Episode 1 is first if they are in descending order
-    if (count($episodes) > 1 && isset($episodes[0]['num'], $episodes[count($episodes)-1]['num'])) {
-        if ($episodes[0]['num'] > $episodes[count($episodes)-1]['num']) {
+    if (count($episodes) > 1) {
+        $firstNumeric = null;
+        $lastNumeric = null;
+        foreach ($episodes as $ep) {
+            if (is_numeric($ep['num'])) {
+                $val = floatval($ep['num']);
+                if ($firstNumeric === null) {
+                    $firstNumeric = $val;
+                }
+                $lastNumeric = $val;
+            }
+        }
+        if ($firstNumeric !== null && $lastNumeric !== null && $firstNumeric > $lastNumeric) {
             $episodes = array_reverse($episodes);
         }
     }
@@ -92,7 +145,9 @@ if ($action === 'episodes') {
         'episodes' => $episodes
     ];
 
-    file_put_contents($cacheFile, json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    if (!empty($episodes)) {
+        writeCacheAtomic($cacheFile, $result);
+    }
     echo json_encode($result);
     exit;
 }
@@ -162,8 +217,9 @@ if ($action === 'servers') {
     }
 
     $cacheFile = $cacheDir . '/servers_' . md5($epUrl) . '.json';
-    if (file_exists($cacheFile) && (time() - filemtime($cacheFile) < 18000)) {
-        echo file_get_contents($cacheFile);
+    $cached = readCacheIfValid($cacheFile, 3600, $forceRefresh);
+    if ($cached !== null) {
+        echo $cached;
         exit;
     }
 
@@ -178,7 +234,9 @@ if ($action === 'servers') {
         'ep_url' => $epUrl,
         'servers' => $servers
     ];
-    file_put_contents($cacheFile, json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    if (!empty($servers)) {
+        writeCacheAtomic($cacheFile, $result);
+    }
     echo json_encode($result);
     exit;
 }
@@ -191,8 +249,9 @@ if ($action === 'stream') {
     }
 
     $cacheFile = $cacheDir . '/stream_' . md5($epUrl) . '.json';
-    if (file_exists($cacheFile) && (time() - filemtime($cacheFile) < 18000)) {
-        echo file_get_contents($cacheFile);
+    $cached = readCacheIfValid($cacheFile, 3600, $forceRefresh);
+    if ($cached !== null) {
+        echo $cached;
         exit;
     }
 
@@ -244,7 +303,9 @@ if ($action === 'stream') {
         'servers' => $servers
     ];
 
-    file_put_contents($cacheFile, json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    if (!empty($servers)) {
+        writeCacheAtomic($cacheFile, $result);
+    }
     echo json_encode($result);
     exit;
 }

@@ -516,6 +516,79 @@
       border: 1px dashed var(--border);
     }
 
+    /* Catalog Pagination */
+    .catalog-pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 22px;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .catalog-pagination:empty {
+      display: none;
+    }
+
+    .page-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+
+    .page-btn:hover:not(:disabled):not(.active) {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(190, 149, 255, 0.35);
+      color: var(--text);
+    }
+
+    .page-btn.active {
+      background: rgba(190, 149, 255, 0.22);
+      border-color: var(--aurora-purple);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(190, 149, 255, 0.2);
+    }
+
+    .page-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .page-ellipsis {
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 0 4px;
+      user-select: none;
+    }
+
+    .pagination-info {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+      padding-left: 10px;
+      border-left: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
     /* WATCH / THEATER VIEW STYLES */
     .watch-topbar {
       display: flex;
@@ -985,6 +1058,25 @@
       .watch-topbar {
         margin-bottom: 8px;
       }
+      .catalog-pagination {
+        gap: 6px;
+        padding: 10px;
+      }
+      .page-btn {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 8px;
+        font-size: 0.76rem;
+      }
+      .pagination-info {
+        width: 100%;
+        text-align: center;
+        margin-left: 0;
+        padding-left: 0;
+        padding-top: 6px;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
     }
   </style>
 </head>
@@ -1032,9 +1124,9 @@
         <div class="catalog-hero">
           <div class="catalog-title-group">
             <h1>Anime Catalog</h1>
-            <p>Browse 210 series, stream full episodes on-demand.</p>
+            <p id="catalog-subtitle">Browse anime series, stream full episodes on-demand.</p>
           </div>
-          <span class="badge-count" id="catalog-count-badge">210 Series</span>
+          <span class="badge-count" id="catalog-count-badge">Loading...</span>
         </div>
 
         <!-- Filter & Search Toolbar -->
@@ -1052,9 +1144,9 @@
           </div>
 
           <div class="filter-pills">
-            <button class="filter-pill active" data-filter="all" onclick="setFilter('all', this)">All (210)</button>
-            <button class="filter-pill" data-filter="ongoing" onclick="setFilter('ongoing', this)">Ongoing</button>
-            <button class="filter-pill" data-filter="completed" onclick="setFilter('completed', this)">Completed</button>
+            <button class="filter-pill active" id="filter-pill-all" data-filter="all" onclick="setFilter('all', this)">All</button>
+            <button class="filter-pill" id="filter-pill-ongoing" data-filter="ongoing" onclick="setFilter('ongoing', this)">Ongoing</button>
+            <button class="filter-pill" id="filter-pill-completed" data-filter="completed" onclick="setFilter('completed', this)">Completed</button>
           </div>
         </div>
       </div>
@@ -1063,6 +1155,9 @@
       <div class="anime-catalog-grid" id="anime-catalog-grid">
         <!-- Rendered dynamically -->
       </div>
+
+      <!-- Catalog Pagination -->
+      <nav class="catalog-pagination" id="catalog-pagination" aria-label="Catalog pagination"></nav>
     </section>
 
     <!-- SECTION 2: WATCH / THEATER VIEW -->
@@ -1152,14 +1247,45 @@
   </footer>
 
   <script>
+    const ITEMS_PER_PAGE = 30;
     let allAnime = [];
     let currentFiltered = [];
     let activeFilter = 'all';
     let searchQuery = '';
+    let currentPage = getInitialPageFromUrl();
 
     let currentSlug = '';
     let currentEpisodes = [];
     let currentIndex = 0;
+
+    function getInitialPageFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const parsed = parseInt(params.get('page'), 10);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+    }
+
+    function getCatalogUrl(page) {
+      return page > 1 ? `${window.location.pathname}?page=${page}` : window.location.pathname;
+    }
+
+    function syncPageUrl(page, usePush = false) {
+      if (window.location.hash.startsWith('#watch')) return;
+      const targetUrl = getCatalogUrl(page);
+      if (usePush) {
+        history.pushState(null, '', targetUrl);
+      } else {
+        history.replaceState(null, '', targetUrl);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     // Mobile Menu
     function toggleMobileMenu() {
@@ -1192,12 +1318,17 @@
           return;
         }
       }
+      const urlPage = getInitialPageFromUrl();
+      if (urlPage !== currentPage && allAnime.length > 0) {
+        currentPage = urlPage;
+        renderGrid();
+      }
       showCatalogView(false);
     }
 
     function showCatalogView(updateHistory = true) {
       if (updateHistory) {
-        history.pushState(null, '', window.location.pathname);
+        history.pushState(null, '', getCatalogUrl(currentPage));
       }
       document.getElementById('catalog-view').classList.add('active');
       document.getElementById('watch-view').classList.remove('active');
@@ -1208,13 +1339,32 @@
       showCatalogView(true);
     }
 
+    function updateCatalogCounts() {
+      const total = allAnime.length;
+      const ongoingCount = allAnime.filter(a => (a.status || '').toLowerCase() === 'ongoing').length;
+      const completedCount = allAnime.filter(a => (a.status || '').toLowerCase() === 'completed').length;
+
+      const subtitle = document.getElementById('catalog-subtitle');
+      if (subtitle) {
+        subtitle.textContent = `Browse ${total} series, stream full episodes on-demand.`;
+      }
+
+      const allPill = document.getElementById('filter-pill-all');
+      const ongoingPill = document.getElementById('filter-pill-ongoing');
+      const completedPill = document.getElementById('filter-pill-completed');
+      if (allPill) allPill.textContent = `All (${total})`;
+      if (ongoingPill) ongoingPill.textContent = `Ongoing (${ongoingCount})`;
+      if (completedPill) completedPill.textContent = `Completed (${completedCount})`;
+    }
+
     // Load Catalog
     async function loadCatalog() {
       try {
         const res = await fetch('/anime/api.php?action=list');
         const data = await res.json();
-        allAnime = data || [];
-        applyFilters();
+        allAnime = Array.isArray(data) ? data : [];
+        updateCatalogCounts();
+        applyFilters(false);
         handleRouting();
       } catch (err) {
         console.error("Failed to load anime list:", err);
@@ -1225,7 +1375,7 @@
       searchQuery = val.trim().toLowerCase();
       const clearBtn = document.getElementById('search-clear-btn');
       if (clearBtn) clearBtn.classList.toggle('visible', searchQuery.length > 0);
-      applyFilters();
+      applyFilters(true);
     }
 
     function clearSearch() {
@@ -1233,17 +1383,17 @@
       if (input) input.value = '';
       searchQuery = '';
       document.getElementById('search-clear-btn').classList.remove('visible');
-      applyFilters();
+      applyFilters(true);
     }
 
     function setFilter(filter, btn) {
       activeFilter = filter;
       document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      applyFilters();
+      applyFilters(true);
     }
 
-    function applyFilters() {
+    function applyFilters(resetPage = true) {
       let filtered = allAnime;
 
       if (activeFilter === 'ongoing') {
@@ -1253,7 +1403,12 @@
       }
 
       if (searchQuery) {
-        filtered = filtered.filter(a => a.title.toLowerCase().includes(searchQuery));
+        filtered = filtered.filter(a => (a.title || '').toLowerCase().includes(searchQuery));
+      }
+
+      if (resetPage) {
+        currentPage = 1;
+        syncPageUrl(currentPage, false);
       }
 
       currentFiltered = filtered;
@@ -1271,10 +1426,23 @@
 
       if (currentFiltered.length === 0) {
         grid.innerHTML = '<div class="no-results">No anime matched your search filter.</div>';
+        renderPagination(0, 0, 0);
         return;
       }
 
-      currentFiltered.forEach(anime => {
+      const totalItems = currentFiltered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+      if (currentPage < 1) currentPage = 1;
+      if (currentPage > totalPages) {
+        currentPage = totalPages;
+        syncPageUrl(currentPage, false);
+      }
+
+      const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+      const endIdx = Math.min(startIdx + ITEMS_PER_PAGE, totalItems);
+      const pageItems = currentFiltered.slice(startIdx, endIdx);
+
+      pageItems.forEach(anime => {
         const card = document.createElement('div');
         card.className = 'anime-card';
         card.onclick = () => {
@@ -1282,7 +1450,8 @@
         };
 
         const statusClass = (anime.status || '').toLowerCase() === 'completed' ? 'status-completed' : 'status-ongoing';
-        const statusText = anime.status || 'Series';
+        const statusText = escapeHtml(anime.status || 'Series');
+        const safeTitle = escapeHtml(anime.title);
         const thumbSrc = anime.thumb || '';
 
         card.innerHTML = `
@@ -1293,20 +1462,91 @@
             </div>
             <img 
               class="anime-poster-img" 
-              src="${thumbSrc}" 
-              alt="${anime.title}"
+              src="${escapeHtml(thumbSrc)}" 
+              alt="${safeTitle}"
               loading="lazy"
               referrerpolicy="no-referrer"
               onerror="handleImageError(this, '${encodeURIComponent(thumbSrc)}')"
             />
           </div>
           <div class="anime-card-info">
-            <div class="anime-card-title" title="${anime.title}">${anime.title}</div>
+            <div class="anime-card-title" title="${safeTitle}">${safeTitle}</div>
           </div>
         `;
 
         grid.appendChild(card);
       });
+
+      renderPagination(totalPages, startIdx + 1, endIdx, totalItems);
+    }
+
+    function renderPagination(totalPages, rangeStart, rangeEnd, totalItems = 0) {
+      const container = document.getElementById('catalog-pagination');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (totalPages <= 1) {
+        return;
+      }
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'page-btn';
+      prevBtn.textContent = '◀ Prev';
+      prevBtn.disabled = currentPage <= 1;
+      prevBtn.onclick = () => goToPage(currentPage - 1);
+      container.appendChild(prevBtn);
+
+      const pages = new Set([1, totalPages]);
+      for (let p = currentPage - 2; p <= currentPage + 2; p++) {
+        if (p >= 1 && p <= totalPages) pages.add(p);
+      }
+      const sortedPages = Array.from(pages).sort((a, b) => a - b);
+
+      let prevPageNum = 0;
+      sortedPages.forEach(p => {
+        if (prevPageNum && p - prevPageNum > 1) {
+          const ellipsis = document.createElement('span');
+          ellipsis.className = 'page-ellipsis';
+          ellipsis.textContent = '...';
+          container.appendChild(ellipsis);
+        }
+        const pageBtn = document.createElement('button');
+        pageBtn.type = 'button';
+        pageBtn.className = `page-btn ${p === currentPage ? 'active' : ''}`;
+        pageBtn.textContent = String(p);
+        pageBtn.setAttribute('aria-label', `Page ${p}`);
+        if (p === currentPage) pageBtn.setAttribute('aria-current', 'page');
+        pageBtn.onclick = () => goToPage(p);
+        container.appendChild(pageBtn);
+        prevPageNum = p;
+      });
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'page-btn';
+      nextBtn.textContent = 'Next ▶';
+      nextBtn.disabled = currentPage >= totalPages;
+      nextBtn.onclick = () => goToPage(currentPage + 1);
+      container.appendChild(nextBtn);
+
+      const info = document.createElement('span');
+      info.className = 'pagination-info';
+      info.textContent = `Showing ${rangeStart}-${rangeEnd} of ${totalItems}`;
+      container.appendChild(info);
+    }
+
+    function goToPage(page) {
+      const totalPages = Math.max(1, Math.ceil(currentFiltered.length / ITEMS_PER_PAGE));
+      const target = Math.min(Math.max(1, page), totalPages);
+      if (target === currentPage) return;
+      currentPage = target;
+      syncPageUrl(currentPage, false);
+      renderGrid();
+      const catalogView = document.getElementById('catalog-view');
+      if (catalogView) {
+        catalogView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     function handleImageError(img, origUrl) {
@@ -1329,7 +1569,7 @@
     async function openWatchView(slug, title, status, updateHistory = true) {
       currentSlug = slug;
       if (updateHistory) {
-        history.pushState(null, '', `#watch?slug=${encodeURIComponent(slug)}`);
+        history.pushState(null, '', `${getCatalogUrl(currentPage)}#watch?slug=${encodeURIComponent(slug)}`);
       }
 
       document.getElementById('catalog-view').classList.remove('active');
