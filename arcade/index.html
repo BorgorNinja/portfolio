@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="theater.css?v=2.5">
+  <link rel="stylesheet" href="theater.css?v=2.6">
   <style>
     :root {
       --bg: #06080e;
@@ -603,16 +603,16 @@
     <!-- Games Grid with 3D Live Render Previews -->
         <!-- Category Filter Bar -->
     <div class="lobby-filter-bar">
-      <button class="filter-pill active" onclick="filterGames('all', this)">✨ All Games (52)</button>
-      <button class="filter-pill" onclick="filterGames('slots', this)">🎰 Slots Arena (16)</button>
-      <button class="filter-pill" onclick="filterGames('cards', this)">🃏 Card Games (20)</button>
-      <button class="filter-pill" onclick="filterGames('betting', this)">🎲 Betting & Table (16)</button>
-      <button class="filter-pill" onclick="filterGames('banking', this)">🗑️ E-Wallet (1)</button>
+      <button class="filter-pill active" data-filter="all" onclick="filterGames('all', this)">✨ All Games (0)</button>
+      <button class="filter-pill" data-filter="slots" onclick="filterGames('slots', this)">🎰 Slots Arena (0)</button>
+      <button class="filter-pill" data-filter="cards" onclick="filterGames('cards', this)">🃏 Card Games (0)</button>
+      <button class="filter-pill" data-filter="betting" onclick="filterGames('betting', this)">🎲 Betting & Table (0)</button>
+      <button class="filter-pill" data-filter="banking" onclick="filterGames('banking', this)">🗑️ E-Wallet (0)</button>
     </div>
 
     <!-- Live Search Bar -->
     <div class="arcade-search-container" style="width: 100%; max-width: 680px; margin: 0 auto 28px; position: relative;">
-      <input type="text" id="arcade-search-input" placeholder="🔍 Search 50+ games (e.g. blackjack, crash, poker, plinko, 777, perya)..." style="width: 100%; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 14px; padding: 12px 42px 12px 20px; color: #fff; font-family: var(--font-sans); font-size: 0.95rem; outline: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); backdrop-filter: blur(10px);" oninput="handleArcadeSearch(this.value)">
+      <input type="text" id="arcade-search-input" placeholder="🔍 Search games (e.g. poker, crash, plinko, 777, perya)..." style="width: 100%; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 14px; padding: 12px 42px 12px 20px; color: #fff; font-family: var(--font-sans); font-size: 0.95rem; outline: none; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); backdrop-filter: blur(10px);" oninput="handleArcadeSearch(this.value)">
       <button onclick="clearArcadeSearch()" style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; font-size: 1.1rem; cursor: pointer; padding: 4px;">✕</button>
     </div>
 
@@ -1015,7 +1015,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="arcade_3d_renderers.js?v=1.0"></script>
+  <script src="arcade_3d_renderers.js?v=2.6"></script>
   <script>
     /* =========================================================================
        IDENTITY & HUD SYNC
@@ -1890,8 +1890,8 @@
     fetchMatches();
   </script>
 
-  <script src="games_data.js?v=2.5"></script>
-  <script src="casino_engine.js?v=2.5"></script>
+  <script src="games_data.js?v=2.6"></script>
+  <script src="casino_engine.js?v=2.6"></script>
   <script>
     /* =========================================================================
        DYNAMIC 50+ GAMES CATALOG POPULATION & SEARCH
@@ -1945,10 +1945,10 @@
             </div>
 
             <div class="card-actions" onclick="event.stopPropagation()">
-              <button class="btn-play-primary" style="background: linear-gradient(135deg, ${g.accent}ee, ${g.accent}99); border-color: ${g.accent}; color: #fff;" onclick="CasinoEngine.openGame('${g.id}')">
+              <button class="btn-play-primary" style="background: linear-gradient(135deg, ${g.accent}ee, ${g.accent}99); border-color: ${g.accent}; color: #fff;" onclick="${g.directUrl ? `window.location.href='${g.directUrl}'` : `CasinoEngine.openGame('${g.id}')`}">
                 <span>🎮 Play Now</span>
               </button>
-              <a href="/arcade/play.html?game=${g.id}" class="btn-challenge-secondary" style="border-color: rgba(255,255,255,0.15); color: #cbd5e1;" title="Open Pop-out Theater">
+              <a href="${g.directUrl || `/arcade/play.html?game=${g.id}`}" ${g.directUrl ? 'target="_blank" rel="noopener"' : ''} class="btn-challenge-secondary" style="border-color: rgba(255,255,255,0.15); color: #cbd5e1;" title="Open Pop-out Theater">
                 <span>⛶ Pop-out</span>
               </a>
             </div>
@@ -2016,8 +2016,29 @@
       }
     }
 
+    function updateFilterCounts() {
+      const cards = document.querySelectorAll('.games-grid .game-card');
+      const counts = { all: cards.length, slots: 0, cards: 0, betting: 0, banking: 0 };
+      cards.forEach(c => {
+        const cat = c.getAttribute('data-category');
+        if (cat && Object.prototype.hasOwnProperty.call(counts, cat)) counts[cat]++;
+      });
+      const labels = {
+        all: `✨ All Games (${counts.all})`,
+        slots: `🎰 Slots Arena (${counts.slots})`,
+        cards: `🃏 Card Games (${counts.cards})`,
+        betting: `🎲 Betting & Table (${counts.betting})`,
+        banking: `🗑️ E-Wallet (${counts.banking})`
+      };
+      document.querySelectorAll('.filter-pill[data-filter]').forEach(btn => {
+        const f = btn.getAttribute('data-filter');
+        if (labels[f]) btn.textContent = labels[f];
+      });
+    }
+
     // Populate catalog
     populateArcadeCatalog();
+    updateFilterCounts();
 
     // Check ?game= parameter in URL
     const urlParams = new URLSearchParams(window.location.search);

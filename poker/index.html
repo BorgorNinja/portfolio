@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Borgor Hold'em Poker • Zynga-Style 6-Player Table</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=1.0">
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <div id="toast-banner" class="toast-banner"></div>
+
+  <div class="poker-app" id="poker-app">
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="/arcade/" class="btn-back-arcade" id="btn-back-arcade">← Arcade</a>
+        <div class="brand-pill">
+          <span class="brand-title">BORGOR HOLD'EM</span>
+          <button type="button" class="stakes-badge" id="stakes-badge" title="Change Table / Stakes">10/20</button>
+        </div>
+        <div class="wallet-pill" title="Global Arcade Wallet">
+          <span>💰</span>
+          <span id="wallet-balance-val">0</span>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <button type="button" class="top-btn top-btn-ayuda" id="btn-ayuda" title="Claim 2,000 Free Coins">🎁 Ayuda</button>
+        <button type="button" class="top-btn" id="btn-speed" title="Toggle Bot Speed">⚡ Fast: OFF</button>
+        <button type="button" class="top-btn" id="btn-4color" title="Toggle 4-Color Deck">🎨 4-Color</button>
+        <button type="button" class="top-btn" id="btn-mute" title="Mute / Unmute Sound">🔊 Sound</button>
+        <button type="button" class="top-btn" id="btn-rankings" title="Hand Rankings">❓ Hands</button>
+        <button type="button" class="top-btn" id="btn-history" title="Last 10 Hands">📜 History</button>
+        <button type="button" class="top-btn top-btn-danger" id="btn-leave-table" title="Cash Out & Leave Table">🚪 Leave</button>
+      </div>
+    </header>
+
+    <!-- Main Poker Table Arena -->
+    <main class="table-stage">
+      <div class="table-arena" id="table-arena">
+        <div class="poker-table-outer">
+          <div class="poker-felt">
+            <div class="felt-bet-line"></div>
+            <div class="felt-watermark">NO-LIMIT TEXAS HOLD'EM</div>
+
+            <div class="pot-cluster">
+              <div class="main-pot-badge" id="main-pot-badge">
+                <span>🪙 POT:</span>
+                <span id="pot-amount">0</span>
+              </div>
+              <div class="side-pots-row" id="side-pots-row"></div>
+            </div>
+
+            <div class="community-row" id="community-row">
+              <div class="board-slot" data-board="0"></div>
+              <div class="board-slot" data-board="1"></div>
+              <div class="board-slot" data-board="2"></div>
+              <div class="board-slot" data-board="3"></div>
+              <div class="board-slot" data-board="4"></div>
+            </div>
+
+            <div class="table-status-banner" id="table-status-banner">Choose a table to sit and play</div>
+          </div>
+        </div>
+
+        <!-- Seat 0: Human Hero (Bottom Center) -->
+        <div class="seat-pod" data-seat="0" id="seat-pod-0">
+          <div class="seat-bet-chip" id="seat-bet-0">0</div>
+          <div id="seat-emote-host-0"></div>
+          <div class="hero-hand-cluster">
+            <div class="seat-cards-row" id="seat-cards-0"></div>
+            <div class="hand-strength-box" id="hand-strength-box">
+              <div class="strength-header">
+                <span>Strength</span>
+                <span class="strength-pct" id="strength-pct">--%</span>
+              </div>
+              <div class="strength-bar-track">
+                <div class="strength-bar-fill" id="strength-bar-fill"></div>
+              </div>
+              <div class="strength-label" id="strength-label">Waiting...</div>
+              <div class="strength-draw" id="strength-draw"></div>
+            </div>
+          </div>
+          <div class="seat-plate" id="seat-plate-0">
+            <div class="seat-pucks" id="seat-pucks-0"></div>
+            <div class="avatar-ring-wrap">
+              <svg class="timer-svg" viewBox="0 0 44 44">
+                <circle class="timer-track" cx="22" cy="22" r="18"></circle>
+                <circle class="timer-progress" id="timer-progress-0" cx="22" cy="22" r="18"></circle>
+              </svg>
+              <div class="seat-avatar" id="seat-avatar-0">😎</div>
+            </div>
+            <div class="seat-meta">
+              <div class="seat-name" id="seat-name-0">You</div>
+              <div class="seat-chips" id="seat-chips-0">0</div>
+            </div>
+            <div class="seat-action-pill" id="seat-action-0"></div>
+          </div>
+        </div>
+
+        <!-- Seat 1..5: CPU Bots -->
+        <div class="seat-pod" data-seat="1" id="seat-pod-1">
+          <div class="seat-bet-chip" id="seat-bet-1">0</div>
+          <div id="seat-emote-host-1"></div>
+          <div class="seat-cards-row" id="seat-cards-1"></div>
+          <div class="seat-plate" id="seat-plate-1">
+            <div class="seat-pucks" id="seat-pucks-1"></div>
+            <div class="avatar-ring-wrap">
+              <svg class="timer-svg" viewBox="0 0 44 44">
+                <circle class="timer-track" cx="22" cy="22" r="18"></circle>
+                <circle class="timer-progress" id="timer-progress-1" cx="22" cy="22" r="18"></circle>
+              </svg>
+              <div class="seat-avatar" id="seat-avatar-1">🦈</div>
+            </div>
+            <div class="seat-meta">
+              <div class="seat-name" id="seat-name-1">Elena</div>
+              <div class="seat-chips" id="seat-chips-1">0</div>
+            </div>
+            <div class="seat-action-pill" id="seat-action-1"></div>
+          </div>
+        </div>
+
+        <div class="seat-pod" data-seat="2" id="seat-pod-2">
+          <div class="seat-bet-chip" id="seat-bet-2">0</div>
+          <div id="seat-emote-host-2"></div>
+          <div class="seat-cards-row" id="seat-cards-2"></div>
+          <div class="seat-plate" id="seat-plate-2">
+            <div class="seat-pucks" id="seat-pucks-2"></div>
+            <div class="avatar-ring-wrap">
+              <svg class="timer-svg" viewBox="0 0 44 44">
+                <circle class="timer-track" cx="22" cy="22" r="18"></circle>
+                <circle class="timer-progress" id="timer-progress-2" cx="22" cy="22" r="18"></circle>
+              </svg>
+              <div class="seat-avatar" id="seat-avatar-2">🔥</div>
+            </div>
+            <div class="seat-meta">
+              <div class="seat-name" id="seat-name-2">Marco</div>
+              <div class="seat-chips" id="seat-chips-2">0</div>
+            </div>
+            <div class="seat-action-pill" id="seat-action-2"></div>
+          </div>
+        </div>
+
+        <div class="seat-pod" data-seat="3" id="seat-pod-3">
+          <div class="seat-bet-chip" id="seat-bet-3">0</div>
+          <div id="seat-emote-host-3"></div>
+          <div class="seat-cards-row" id="seat-cards-3"></div>
+          <div class="seat-plate" id="seat-plate-3">
+            <div class="seat-pucks" id="seat-pucks-3"></div>
+            <div class="avatar-ring-wrap">
+              <svg class="timer-svg" viewBox="0 0 44 44">
+                <circle class="timer-track" cx="22" cy="22" r="18"></circle>
+                <circle class="timer-progress" id="timer-progress-3" cx="22" cy="22" r="18"></circle>
+              </svg>
+              <div class="seat-avatar" id="seat-avatar-3">🍺</div>
+            </div>
+            <div class="seat-meta">
+              <div class="seat-name" id="seat-name-3">Tito Boy</div>
+              <div class="seat-chips" id="seat-chips-3">0</div>
+            </div>
+            <div class="seat-action-pill" id="seat-action-3"></div>
+          </div>
+        </div>
+
+        <div class="seat-pod" data-seat="4" id="seat-pod-4">
+          <div class="seat-bet-chip" id="seat-bet-4">0</div>
+          <div id="seat-emote-host-4"></div>
+          <div class="seat-cards-row" id="seat-cards-4"></div>
+          <div class="seat-plate" id="seat-plate-4">
+            <div class="seat-pucks" id="seat-pucks-4"></div>
+            <div class="avatar-ring-wrap">
+              <svg class="timer-svg" viewBox="0 0 44 44">
+                <circle class="timer-track" cx="22" cy="22" r="18"></circle>
+                <circle class="timer-progress" id="timer-progress-4" cx="22" cy="22" r="18"></circle>
+              </svg>
+              <div class="seat-avatar" id="seat-avatar-4">🧠</div>
+            </div>
+            <div class="seat-meta">
+              <div class="seat-name" id="seat-name-4">Maya</div>
+              <div class="seat-chips" id="seat-chips-4">0</div>
+            </div>
+            <div class="seat-action-pill" id="seat-action-4"></div>
+          </div>
+        </div>
+
+        <div class="seat-pod" data-seat="5" id="seat-pod-5">
+          <div class="seat-bet-chip" id="seat-bet-5">0</div>
+          <div id="seat-emote-host-5"></div>
+          <div class="seat-cards-row" id="seat-cards-5"></div>
+          <div class="seat-plate" id="seat-plate-5">
+            <div class="seat-pucks" id="seat-pucks-5"></div>
+            <div class="avatar-ring-wrap">
+              <svg class="timer-svg" viewBox="0 0 44 44">
+                <circle class="timer-track" cx="22" cy="22" r="18"></circle>
+                <circle class="timer-progress" id="timer-progress-5" cx="22" cy="22" r="18"></circle>
+              </svg>
+              <div class="seat-avatar" id="seat-avatar-5">🎧</div>
+            </div>
+            <div class="seat-meta">
+              <div class="seat-name" id="seat-name-5">DJ Nico</div>
+              <div class="seat-chips" id="seat-chips-5">0</div>
+            </div>
+            <div class="seat-action-pill" id="seat-action-5"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Zynga Action Dock -->
+    <footer class="action-dock">
+      <div class="action-dock-inner">
+        <div class="dock-row">
+          <div class="emote-picker" id="emote-picker">
+            <button type="button" class="emote-btn" data-emote="😎">😎</button>
+            <button type="button" class="emote-btn" data-emote="🔥">🔥</button>
+            <button type="button" class="emote-btn" data-emote="👏">👏</button>
+            <button type="button" class="emote-btn" data-emote="😂">😂</button>
+            <button type="button" class="emote-btn" data-emote="💀">💀</button>
+            <button type="button" class="emote-btn" data-emote="🤑">🤑</button>
+          </div>
+
+          <div class="raise-controls" id="raise-controls">
+            <button type="button" class="preset-btn" id="btn-preset-min">Min</button>
+            <button type="button" class="preset-btn" id="btn-preset-half">1/2 Pot</button>
+            <button type="button" class="preset-btn" id="btn-preset-pot">Pot</button>
+            <button type="button" class="preset-btn" id="btn-preset-allin">All-In</button>
+            <button type="button" class="stepper-btn" id="btn-step-minus">-</button>
+            <input type="range" class="raise-slider" id="raise-slider" min="20" max="1000" step="10" value="40">
+            <button type="button" class="stepper-btn" id="btn-step-plus">+</button>
+            <span class="raise-readout" id="raise-readout">40</span>
+          </div>
+        </div>
+
+        <div class="primary-actions-row" id="primary-actions-row">
+          <button type="button" class="act-btn act-fold" id="btn-fold">Fold</button>
+          <button type="button" class="act-btn act-call" id="btn-call">Check</button>
+          <button type="button" class="act-btn act-raise" id="btn-raise">Raise 40</button>
+          <button type="button" class="act-btn act-next" id="btn-next-hand" style="display:none;">Deal Next Hand</button>
+          <button type="button" class="act-btn act-next" id="btn-rebuy-action" style="display:none;">Top Up / Rebuy</button>
+        </div>
+
+        <div class="pre-actions-row" id="pre-actions-row" style="display:none;">
+          <button type="button" class="pre-toggle-btn" id="pre-check-fold">Check / Fold</button>
+          <button type="button" class="pre-toggle-btn" id="pre-auto-check">Auto-Check</button>
+          <button type="button" class="pre-toggle-btn" id="pre-call-any">Call Any</button>
+        </div>
+
+        <div class="shortcut-hint">Shortcuts: [F] Fold • [C] Check/Call • [R] Bet/Raise • [A] All-In</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Table Stakes / Buy-In Modal -->
+  <div class="modal-backdrop open" id="modal-buyin">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Select Poker Table & Buy-In</h2>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <a href="/arcade/" class="btn-back-arcade" id="modal-back-arcade">← Arcade</a>
+          <button type="button" class="modal-close" id="btn-close-buyin" style="display:none;">✕</button>
+        </div>
+      </div>
+
+      <div class="stakes-grid" id="stakes-grid"></div>
+
+      <div class="buyin-panel">
+        <div class="buyin-row">
+          <span>Global Wallet Balance</span>
+          <strong style="font-family:var(--font-mono); color:#fde047;" id="buyin-wallet-val">0</strong>
+        </div>
+        <div class="buyin-row">
+          <span>Table Buy-In</span>
+          <span class="buyin-amount" id="buyin-amount-val">1,000</span>
+        </div>
+        <input type="range" class="buyin-slider" id="buyin-slider" min="400" max="2000" step="20" value="1000">
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:10px;">
+          <button type="button" class="preset-btn" id="btn-buyin-min">Min</button>
+          <button type="button" class="preset-btn" id="btn-buyin-mid">Recommended</button>
+          <button type="button" class="preset-btn" id="btn-buyin-max">Max</button>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; color:#cbd5e1; cursor:pointer;">
+          <input type="checkbox" id="chk-auto-topup" checked>
+          <span>Auto-rebuy CPU bots when they bust</span>
+        </label>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="act-btn act-call" id="btn-buyin-ayuda" style="flex:1; min-width:140px;">🎁 Claim Ayuda (+2,000)</button>
+        <button type="button" class="act-btn act-raise" id="btn-sit-play" style="flex:2; min-width:180px;">Sit & Play Hold'em</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hand Rankings Reference Modal -->
+  <div class="modal-backdrop" id="modal-rankings">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Poker Hand Rankings</h2>
+        <button type="button" class="modal-close" id="btn-close-rankings">✕</button>
+      </div>
+      <div class="rankings-list" id="rankings-list"></div>
+    </div>
+  </div>
+
+  <!-- Top-Up / Rebuy Modal -->
+  <div class="modal-backdrop" id="modal-rebuy">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Rebuy / Top Up Stack</h2>
+        <button type="button" class="modal-close" id="btn-close-rebuy">✕</button>
+      </div>
+      <div class="buyin-panel">
+        <div class="buyin-row">
+          <span>Wallet Balance</span>
+          <strong style="font-family:var(--font-mono); color:#fde047;" id="rebuy-wallet-val">0</strong>
+        </div>
+        <div class="buyin-row">
+          <span>Add Chips to Table</span>
+          <span class="buyin-amount" id="rebuy-amount-val">1,000</span>
+        </div>
+        <input type="range" class="buyin-slider" id="rebuy-slider" min="200" max="2000" step="20" value="1000">
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="act-btn act-call" id="btn-rebuy-ayuda" style="flex:1;">🎁 Ayuda (+2,000)</button>
+        <button type="button" class="act-btn act-raise" id="btn-confirm-rebuy" style="flex:1;">Add Chips</button>
+        <button type="button" class="act-btn act-fold" id="btn-rebuy-leave" style="flex:1;">Leave Table</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Collapsible Last-10 Hand History Drawer -->
+  <aside class="history-drawer" id="history-drawer">
+    <div class="modal-header">
+      <h3 class="modal-title" style="font-size:1rem;">Last 10 Hands</h3>
+      <button type="button" class="modal-close" id="btn-close-history">✕</button>
+    </div>
+    <div id="history-list">
+      <p style="font-size:0.8rem; color:#94a3b8;">No completed hands yet.</p>
+    </div>
+  </aside>
+
+  <script src="poker_engine.js?v=1.0"></script>
+  <script src="poker_bots.js?v=1.0"></script>
+  <script src="poker_ui.js?v=1.0"></script>
+</body>
+</html>

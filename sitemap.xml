@@ -26,7 +26,13 @@
   </url>
   <url>
     <loc>https://borgorninja.duckdns.org/arcade/</loc>
-    <lastmod>2026-09-27</lastmod>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://borgorninja.duckdns.org/poker/</loc>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

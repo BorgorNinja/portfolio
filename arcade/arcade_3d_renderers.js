@@ -231,17 +231,52 @@
       ctx.fillText(id === 'pontoon' ? 'PONTOON' : '21 BJ', 0, 1);
       ctx.restore();
 
-    } else if (id === 'holdem_heads_up') {
-      // Texas Hold'em Pocket Aces + 3D Chip Stack
-      draw3DCard(-20, 8, -16, 'A', '♠', false);
-      draw3DCard(18, 4, 12, 'A', '♥', false);
+    } else if (id === 'texas_holdem' || id === 'holdem_heads_up') {
+      // Emerald Poker Felt Ring + Pocket Aces + Dealer Puck + 3D Chip Stack
+      ctx.save();
+      const emeraldGlow = ctx.createRadialGradient(cx, cy + 12, 8, cx, cy + 12, 115);
+      emeraldGlow.addColorStop(0, 'rgba(16, 185, 129, 0.38)');
+      emeraldGlow.addColorStop(0.65, 'rgba(6, 78, 59, 0.22)');
+      emeraldGlow.addColorStop(1, 'rgba(3, 7, 18, 0)');
+      ctx.fillStyle = emeraldGlow;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 16, 118, 52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
 
-      // Stacked 3D Chips in front
-      for (let c = 0; c < 4; c++) {
-        const chipY = cy + 42 - c * 5;
-        ctx.fillStyle = c % 2 === 0 ? '#dc2626' : '#f8fafc';
+      // Texas Hold'em Pocket Aces
+      draw3DCard(-22, 6, -15, 'A', '♠', false);
+      draw3DCard(18, 2, 13, 'A', '♥', false);
+
+      // Dealer Puck (D) on left
+      ctx.save();
+      ctx.translate(cx - 58, cy + 40 + floatY * 0.4);
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('D', 0, 1);
+      ctx.restore();
+
+      // Stacked 3D Poker Chips in front right
+      const chipColors = ['#10b981', '#dc2626', '#f8fafc', '#fbbf24', '#0284c7'];
+      for (let c = 0; c < 5; c++) {
+        const chipY = cy + 44 - c * 5 + floatY * 0.35;
+        ctx.fillStyle = chipColors[c];
         ctx.beginPath();
-        ctx.ellipse(cx + 42, chipY, 18, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 50, chipY, 18, 8, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 1.2;
